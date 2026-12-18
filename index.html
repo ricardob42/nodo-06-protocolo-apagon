@@ -1,0 +1,1441 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<title>NODO-06 // Protocolo Apagón</title>
+<style>
+  :root {
+    --bg: #000000;
+    --panel: #090c10;
+    --panel-alt: #11161d;
+    --border: #1e293b;
+    --text: #f1f5f9;
+    --muted: #64748b;
+    --accent: #00e5ff;
+    --accent-dim: rgba(0, 229, 255, 0.12);
+    --ok: #10b981;
+    --warn: #f59e0b;
+    --danger: #ef4444;
+    --font: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 14px;
+    line-height: 1.4;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  #app {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    max-width: 540px;
+    margin: 0 auto;
+    border-left: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+    background: var(--bg);
+  }
+
+  header {
+    padding: 10px 12px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  .top-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+
+  .title {
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    color: var(--accent);
+    font-size: 13px;
+  }
+
+  .header-actions {
+    display: flex;
+    gap: 6px;
+  }
+
+  .mini-btn {
+    background: var(--panel-alt);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 6px 10px;
+    min-height: 32px;
+    font-family: var(--font);
+    font-size: 11px;
+    font-weight: 700;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+
+  .mini-btn.active {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: var(--accent-dim);
+  }
+
+  .res-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+  }
+
+  .res-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    padding: 6px;
+    border-radius: 6px;
+  }
+
+  .res-label {
+    font-size: 10px;
+    color: var(--muted);
+    display: block;
+  }
+
+  .res-val {
+    font-size: 13px;
+    font-weight: 700;
+    display: block;
+  }
+
+  .res-rate {
+    font-size: 10px;
+    color: var(--ok);
+  }
+
+  .res-rate.neg {
+    color: var(--danger);
+  }
+
+  #log-bar {
+    background: #040608;
+    border-bottom: 1px solid var(--border);
+    padding: 6px 12px;
+    font-size: 11px;
+    color: var(--muted);
+    height: 44px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .log-line {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .log-line.new {
+    color: var(--text);
+  }
+
+  main {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    overscroll-behavior: contain;
+  }
+
+  .tab-view {
+    display: none;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .tab-view.active {
+    display: flex;
+  }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+  }
+
+  .card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+    font-weight: 700;
+    font-size: 13px;
+  }
+
+  .card-desc {
+    color: var(--muted);
+    font-size: 12px;
+    margin-bottom: 10px;
+  }
+
+  .btn {
+    width: 100%;
+    min-height: 52px;
+    background: var(--panel-alt);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 13px;
+    font-weight: 700;
+    border-radius: 8px;
+    padding: 10px 12px;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    text-align: left;
+    gap: 8px;
+    transition: border-color 0.1s, background-color 0.1s;
+  }
+
+  .btn:active:not(:disabled) {
+    background: var(--accent-dim);
+    border-color: var(--accent);
+    transform: scale(0.99);
+  }
+
+  .btn:disabled {
+    opacity: 0.36;
+    cursor: not-allowed;
+  }
+
+  .btn-primary {
+    border-color: var(--accent);
+    background: var(--accent-dim);
+    color: var(--accent);
+  }
+
+  .btn-danger {
+    border-color: var(--danger);
+    color: var(--danger);
+  }
+
+  .btn-sub {
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--muted);
+    display: block;
+    margin-top: 2px;
+  }
+
+  .btn-tag {
+    flex-shrink: 0;
+    padding: 4px 8px;
+    border-radius: 4px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    font-size: 11px;
+  }
+
+  .progress-wrap {
+    width: 100%;
+    height: 8px;
+    background: var(--bg);
+    border-radius: 4px;
+    overflow: hidden;
+    margin-top: 10px;
+    border: 1px solid var(--border);
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: var(--accent);
+    width: 0%;
+    transition: width 0.12s linear;
+  }
+
+  /* CUADRÍCULA TÁCTICA 6x6 */
+  .grid-hud {
+    display: flex;
+    justify-content: space-between;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+  }
+
+  #sector-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 6px;
+    aspect-ratio: 1 / 1;
+    width: 100%;
+    max-width: 390px;
+    margin: 0 auto;
+  }
+
+  .cell {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    font-weight: 700;
+    position: relative;
+    cursor: pointer;
+    min-height: 48px;
+  }
+
+  .cell.fog {
+    background: #030406;
+    color: #1e293b;
+  }
+
+  .cell.revealed {
+    background: var(--panel-alt);
+  }
+
+  .cell.player {
+    border: 2px solid var(--accent);
+    background: var(--accent-dim);
+    color: var(--accent);
+  }
+
+  .cell.enemy {
+    border-color: var(--danger);
+    color: var(--danger);
+    background: rgba(239, 68, 68, 0.08);
+  }
+
+  .cell.loot {
+    border-color: var(--warn);
+    color: var(--warn);
+    background: rgba(245, 158, 11, 0.08);
+  }
+
+  .cell.exit {
+    border-color: var(--ok);
+    color: var(--ok);
+    background: rgba(16, 185, 129, 0.1);
+  }
+
+  .cell.adj {
+    box-shadow: inset 0 0 0 1.5px rgba(0, 229, 255, 0.55);
+  }
+
+  .cell-sub {
+    position: absolute;
+    bottom: 2px;
+    font-size: 9px;
+    font-weight: 400;
+    color: var(--muted);
+  }
+
+  .tactical-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  /* MODAL */
+  #event-modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.9);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 50;
+  }
+
+  #event-modal.open {
+    display: flex;
+  }
+
+  .modal-box {
+    background: var(--panel);
+    border: 1px solid var(--accent);
+    border-radius: 10px;
+    padding: 16px;
+    width: 100%;
+    max-width: 440px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* NAVEGACIÓN INFERIOR ERGONÓMICA */
+  nav {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    background: var(--panel);
+    border-top: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  .nav-btn {
+    background: transparent;
+    border: none;
+    border-top: 2px solid transparent;
+    color: var(--muted);
+    font-family: var(--font);
+    font-size: 12px;
+    font-weight: 700;
+    min-height: 54px;
+    padding: 8px 4px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .nav-btn.active {
+    color: var(--accent);
+    border-top-color: var(--accent);
+    background: var(--accent-dim);
+  }
+
+  textarea {
+    width: 100%;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    font-family: var(--font);
+    font-size: 11px;
+    padding: 8px;
+    border-radius: 6px;
+    resize: none;
+  }
+</style>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+</head>
+<body>
+
+<div id="app">
+  <header>
+    <div class="top-row">
+      <div class="title">NODO-06 // SECTOR <span id="hdr-sector">1</span></div>
+      <div class="header-actions">
+        <button class="mini-btn" id="btn-sound" type="button">AUDIO: OFF</button>
+        <button class="mini-btn" id="btn-backup" type="button">DATOS</button>
+      </div>
+    </div>
+    <div class="res-grid">
+      <div class="res-box">
+        <span class="res-label">ENERGÍA (Wh)</span>
+        <span class="res-val" id="res-energy">0</span>
+        <span class="res-rate" id="rate-energy">+0.0/s</span>
+      </div>
+      <div class="res-box">
+        <span class="res-label">CHATARRA</span>
+        <span class="res-val" id="res-scrap">0</span>
+        <span class="res-rate" id="rate-scrap">+0.0/s</span>
+      </div>
+      <div class="res-box">
+        <span class="res-label">DATOS (TB)</span>
+        <span class="res-val" id="res-data">0</span>
+        <span class="res-rate" id="rate-data">+0.0/s</span>
+      </div>
+      <div class="res-box">
+        <span class="res-label">NÚCLEOS</span>
+        <span class="res-val" id="res-cores">0</span>
+        <span class="res-rate" id="rate-cores">NV 1</span>
+      </div>
+    </div>
+  </header>
+
+  <div id="log-bar">
+    <div class="log-line" id="log-prev">Sistema iniciado en modo batería de emergencia.</div>
+    <div class="log-line new" id="log-curr">&gt; Esperando entrada del operador.</div>
+  </div>
+
+  <main>
+    <!-- PESTAÑA 1: REACTOR -->
+    <section id="tab-reactor" class="tab-view active">
+      <div class="card">
+        <div class="card-head">
+          <span>DINAMO MANUAL DE EMERGENCIA</span>
+          <span id="dynamo-yield" style="color:var(--accent)">+4 Wh</span>
+        </div>
+        <div class="card-desc">Generación directa por inducción mecánica. Mantiene activos los sistemas críticos durante apagones prolongados.</div>
+        <button class="btn btn-primary" id="btn-crank" type="button">
+          <div>
+            <span>ACCIONAR MANIVELA</span>
+            <span class="btn-sub">Capacidad máxima batería: <span id="cap-energy">100</span> Wh</span>
+          </div>
+          <span class="btn-tag">[PULSAR]</span>
+        </button>
+        <div class="progress-wrap"><div class="progress-fill" id="bar-energy"></div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <span>INFRAESTRUCTURA AUTÓNOMA</span>
+          <span style="color:var(--muted);font-size:11px;">PRODUCCIÓN PASIVA</span>
+        </div>
+        <div id="generators-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </div>
+    </section>
+
+    <!-- PESTAÑA 2: SECTOR TÁCTICO -->
+    <section id="tab-grid" class="tab-view">
+      <div class="grid-hud">
+        <span>DRON: <strong id="tact-hp" style="color:var(--ok)">100/100</strong></span>
+        <span>BODEGA: <strong id="tact-loot" style="color:var(--warn)">0c / 0d</strong></span>
+        <span>HOSTILES: <strong id="tact-enemies" style="color:var(--danger)">0</strong></span>
+      </div>
+
+      <div id="sector-grid"></div>
+
+      <div class="tactical-actions">
+        <button class="btn" id="btn-scan" type="button">
+          <div>
+            <span>PULSO SONAR</span>
+            <span class="btn-sub">Revela 3x3 (-6 Wh)</span>
+          </div>
+        </button>
+        <button class="btn" id="btn-repair" type="button">
+          <div>
+            <span>REPARAR DRON</span>
+            <span class="btn-sub">+30 HP (-15 Chat)</span>
+          </div>
+        </button>
+        <button class="btn btn-danger" id="btn-extract" type="button">
+          <div>
+            <span>EXTRAER BOTÍN</span>
+            <span class="btn-sub">Asegura bodega</span>
+          </div>
+        </button>
+        <button class="btn btn-primary" id="btn-next-sector" type="button" disabled>
+          <div>
+            <span>SIGUIENTE SECTOR</span>
+            <span class="btn-sub">Requiere llegar a [S]</span>
+          </div>
+        </button>
+      </div>
+
+      <div class="card" style="padding:10px 12px;font-size:11px;color:var(--muted);">
+        <strong style="color:var(--accent)">[U]</strong> Dron ·
+        <strong style="color:var(--danger)">[X]</strong> Corrupto ·
+        <strong style="color:var(--warn)">[C]</strong> Contenedor ·
+        <strong style="color:var(--ok)">[S]</strong> Salida. Toca celdas adyacentes iluminadas para moverte o atacar (<span id="move-cost-lbl">2</span> Wh).
+      </div>
+    </section>
+
+    <!-- PESTAÑA 3: MEJORAS -->
+    <section id="tab-tech" class="tab-view">
+      <div class="card">
+        <div class="card-head">
+          <span>ARQUITECTURA Y MEJORAS</span>
+          <span style="color:var(--muted);font-size:11px;">I+D OFFLINE</span>
+        </div>
+        <div class="card-desc">Optimiza eficiencia energética, armamento del dron y telemetría de recuperación.</div>
+        <div id="upgrades-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </div>
+    </section>
+
+    <!-- PESTAÑA 4: SISTEMA -->
+    <section id="tab-protocol" class="tab-view">
+      <div class="card">
+        <div class="card-head">
+          <span>BITÁCORA DE SESIÓN</span>
+          <span id="stat-time" style="color:var(--accent)">00:00:00</span>
+        </div>
+        <div class="card-desc" id="stats-summary" style="margin-bottom:0;line-height:1.7;"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <span>SOBRECARGA DE NÚCLEO</span>
+          <span style="color:var(--accent)">+<span id="prestige-gain">0</span> NÚCLEOS</span>
+        </div>
+        <div class="card-desc">
+          Reinicia energía, chatarra, generadores y sector actual a cambio de Núcleos Cuánticos permanentes (+25% producción global y +15 HP base del dron por núcleo). Disponible desde el Sector 3.
+        </div>
+        <button class="btn btn-primary" id="btn-prestige" type="button" disabled>
+          <div>
+            <span>EJECUTAR REINICIO DE RED</span>
+            <span class="btn-sub" id="prestige-sub">Requiere alcanzar Sector 3</span>
+          </div>
+          <span class="btn-tag">[PRESTIGIO]</span>
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <nav>
+    <button class="nav-btn active" data-tab="reactor" type="button">REACTOR</button>
+    <button class="nav-btn" data-tab="grid" type="button">SECTOR</button>
+    <button class="nav-btn" data-tab="tech" type="button">MEJORAS</button>
+    <button class="nav-btn" data-tab="protocol" type="button">SISTEMA</button>
+  </nav>
+</div>
+
+<div id="event-modal">
+  <div class="modal-box" id="modal-content"></div>
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  const SAVE_KEY = 'nodo06_apagon_v2';
+
+  const DEFAULT_STATE = {
+    energy: 20,
+    maxEnergy: 100,
+    scrap: 10,
+    data: 0,
+    cores: 0,
+    sector: 1,
+    maxSectorReached: 1,
+    playSeconds: 0,
+    enemiesDefeated: 0,
+    prestiges: 0,
+    generators: {
+      solar: 0,
+      capacitor: 0,
+      scavenger: 0,
+      decoder: 0,
+      fusion: 0
+    },
+    upgrades: {},
+    tactical: null,
+    lastTick: Date.now()
+  };
+
+  const GENERATORS_DEF = [
+    { id: 'solar', name: 'Panel Fotovoltaico Residual', desc: '+1.5 Wh/s incluso con luz ambiental mínima.', baseCost: { energy: 15, scrap: 5 }, scale: 1.18, prod: { energy: 1.5 } },
+    { id: 'capacitor', name: 'Banco de Supercondensadores', desc: '+80 Wh de capacidad máxima de batería.', baseCost: { energy: 25, scrap: 12 }, scale: 1.25, cap: 80 },
+    { id: 'scavenger', name: 'Subrutina Recolectora', desc: '+0.6 Chatarra/s. Consume 0.5 Wh/s.', baseCost: { energy: 40, scrap: 15 }, scale: 1.22, prod: { scrap: 0.6, energy: -0.5 } },
+    { id: 'decoder', name: 'Nodo de Descifrado Pasivo', desc: '+0.35 TB Datos/s. Consume 1.2 Wh/s.', baseCost: { energy: 90, scrap: 35 }, scale: 1.26, prod: { data: 0.35, energy: -1.2 } },
+    { id: 'fusion', name: 'Micro-Celda Isotópica', desc: '+9.0 Wh/s y +0.8 TB Datos/s continuos.', baseCost: { energy: 300, scrap: 120, data: 25 }, scale: 1.32, prod: { energy: 9.0, data: 0.8 } }
+  ];
+
+  const UPGRADES_DEF = [
+    { id: 'dynamo1', name: 'Bobinado de Cobre Puro', desc: 'Duplica la energía obtenida por pulsación manual.', cost: { scrap: 15 } },
+    { id: 'dynamo2', name: 'Multiplicador Piezoeléctrico', desc: 'Multiplica x1.5 la dinamo y genera +1 Chatarra cada 5 pulsos.', cost: { scrap: 60, data: 10 }, req: 'dynamo1' },
+    { id: 'drone_atk1', name: 'Pulso EMP Focalizado', desc: '+12 de daño táctico del dron en exploración.', cost: { scrap: 25, data: 5 } },
+    { id: 'drone_atk2', name: 'Cañón de Arco Voltaico', desc: '+22 de daño táctico y reduce coste de movimiento a 1 Wh.', cost: { scrap: 110, data: 30 }, req: 'drone_atk1' },
+    { id: 'drone_hull1', name: 'Blindaje de Fibra de Carbono', desc: '+45 Integridad máxima del dron.', cost: { scrap: 30 } },
+    { id: 'drone_hull2', name: 'Chasis Reactivo de Titanio', desc: '+90 Integridad máxima del dron.', cost: { scrap: 140, data: 25 }, req: 'drone_hull1' },
+    { id: 'grid_eff', name: 'Algoritmo de Balanceo de Carga', desc: '+35% eficiencia en toda la producción pasiva.', cost: { data: 20 } },
+    { id: 'auto_salvage', name: 'Telemetría de Botín Profundo', desc: '+50% recompensas en contenedores y enemigos.', cost: { scrap: 85, data: 40 } }
+  ];
+
+  const RANDOM_EVENTS = [
+    {
+      title: 'INTERFERENCIA ELECTROMAGNÉTICA',
+      text: 'Una fluctuación en la subestación cercana sobrecarga los circuitos del sector.',
+      options: [
+        { label: 'Absorber pico (+45 Wh, -15 HP Dron)', fn: (s) => { s.energy = Math.min(s.maxEnergy, s.energy + 45); if (s.tactical) s.tactical.hp = Math.max(1, s.tactical.hp - 15); return 'Pico energético almacenado con daños leves.'; } },
+        { label: 'Aislar red (Sin daños, +8 TB Datos)', fn: (s) => { s.data += 8; return 'Fluctuación aislada; telemetría registrada.'; } }
+      ]
+    },
+    {
+      title: 'BALIZA DE EMERGENCIA ANTIGUA',
+      text: 'Detectas una transmisión cifrada en frecuencia VHF procedente de una torre abandonada.',
+      options: [
+        { label: 'Descifrar paquete (-20 Wh, +25 TB Datos)', req: (s) => s.energy >= 20, fn: (s) => { s.energy -= 20; s.data += 25; return 'Paquete descifrado con éxito.'; } },
+        { label: 'Desmantelar antena (+22 Chatarra)', fn: (s) => { s.scrap += 22; return 'Componentes metálicos recuperados.'; } }
+      ]
+    },
+    {
+      title: 'CÁPSULA DE SUMINISTROS',
+      text: 'Un contenedor sellado bloquea un conducto de ventilación subterráneo.',
+      options: [
+        { label: 'Forzar cerradura (+30 Chatarra, +12 TB Datos)', fn: (s) => { s.scrap += 30; s.data += 12; return 'Contenido transferido a la bodega del dron.'; } }
+      ]
+    }
+  ];
+
+  let state = loadState();
+  let soundEnabled = false;
+  let audioCtx = null;
+  let crankCount = 0;
+
+  // Referencias DOM persistentes para renderizado incremental sin destrucción de eventos táctiles
+  const domRefs = {
+    generators: {},
+    upgrades: {},
+    cells: []
+  };
+
+  function cloneDefault() {
+    return JSON.parse(JSON.stringify(DEFAULT_STATE));
+  }
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return cloneDefault();
+      const parsed = JSON.parse(raw);
+      const base = cloneDefault();
+      return Object.assign(base, parsed, {
+        generators: Object.assign(base.generators, parsed.generators || {}),
+        upgrades: Object.assign({}, parsed.upgrades || {})
+      });
+    } catch (e) {
+      return cloneDefault();
+    }
+  }
+
+  function saveState() {
+    try {
+      state.lastTick = Date.now();
+      localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+    } catch (e) {}
+  }
+
+  function playTone(freq, dur, type = 'sine', vol = 0.04) {
+    if (!soundEnabled) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur);
+    } catch (e) {}
+  }
+
+  function log(msg) {
+    const prev = document.getElementById('log-prev');
+    const curr = document.getElementById('log-curr');
+    prev.textContent = curr.textContent;
+    curr.textContent = '> ' + msg;
+  }
+
+  function getGlobalMultiplier() {
+    let mult = 1 + (state.cores * 0.25);
+    if (state.upgrades.grid_eff) mult *= 1.35;
+    return mult;
+  }
+
+  function getMaxEnergy() {
+    return 100 + ((state.generators.capacitor || 0) * 80);
+  }
+
+  function getDroneStats() {
+    let maxHp = 100 + (state.cores * 15);
+    if (state.upgrades.drone_hull1) maxHp += 45;
+    if (state.upgrades.drone_hull2) maxHp += 90;
+
+    let atk = 18 + (state.cores * 4);
+    if (state.upgrades.drone_atk1) atk += 12;
+    if (state.upgrades.drone_atk2) atk += 22;
+
+    const moveCost = state.upgrades.drone_atk2 ? 1 : 2;
+    return { maxHp, atk, moveCost };
+  }
+
+  function getRates() {
+    const mult = getGlobalMultiplier();
+    let rEnergy = 0;
+    let rScrap = 0;
+    let rData = 0;
+
+    for (let i = 0; i < GENERATORS_DEF.length; i++) {
+      const g = GENERATORS_DEF[i];
+      const count = state.generators[g.id] || 0;
+      if (!count || !g.prod) continue;
+      if (g.prod.energy) rEnergy += g.prod.energy * count * (g.prod.energy > 0 ? mult : 1);
+      if (g.prod.scrap) rScrap += g.prod.scrap * count * mult;
+      if (g.prod.data) rData += g.prod.data * count * mult;
+    }
+
+    return { energy: rEnergy, scrap: rScrap, data: rData };
+  }
+
+  function getGenCost(gen) {
+    const count = state.generators[gen.id] || 0;
+    const factor = Math.pow(gen.scale, count);
+    const cost = {};
+    for (const [k, v] of Object.entries(gen.baseCost)) {
+      cost[k] = Math.floor(v * factor);
+    }
+    return cost;
+  }
+
+  function canAfford(cost) {
+    for (const [k, v] of Object.entries(cost)) {
+      if ((state[k] || 0) < v) return false;
+    }
+    return true;
+  }
+
+  function payCost(cost) {
+    for (const [k, v] of Object.entries(cost)) {
+      state[k] -= v;
+    }
+  }
+
+  function formatCost(cost) {
+    const labels = { energy: 'Wh', scrap: 'Chat', data: 'TB' };
+    return Object.entries(cost).map(([k, v]) => `${v} ${labels[k]}`).join(' · ');
+  }
+
+  // --- CONSTRUCCIÓN ÚNICA DEL DOM INTERACTIVO ---
+  function buildStaticDOM() {
+    const genList = document.getElementById('generators-list');
+    GENERATORS_DEF.forEach(g => {
+      const btn = document.createElement('button');
+      btn.className = 'btn';
+      btn.type = 'button';
+      btn.addEventListener('click', () => buyGenerator(g.id));
+
+      const left = document.createElement('div');
+      const titleEl = document.createElement('span');
+      const descEl = document.createElement('span');
+      descEl.className = 'btn-sub';
+      descEl.textContent = g.desc;
+      const costEl = document.createElement('span');
+      costEl.className = 'btn-sub';
+      costEl.style.color = 'var(--accent)';
+
+      left.appendChild(titleEl);
+      left.appendChild(descEl);
+      left.appendChild(costEl);
+
+      const tag = document.createElement('span');
+      tag.className = 'btn-tag';
+      tag.textContent = '+1';
+
+      btn.appendChild(left);
+      btn.appendChild(tag);
+      genList.appendChild(btn);
+
+      domRefs.generators[g.id] = { btn, titleEl, costEl };
+    });
+
+    const upgList = document.getElementById('upgrades-list');
+    UPGRADES_DEF.forEach(u => {
+      const btn = document.createElement('button');
+      btn.className = 'btn';
+      btn.type = 'button';
+      btn.addEventListener('click', () => buyUpgrade(u.id));
+
+      const left = document.createElement('div');
+      const titleEl = document.createElement('span');
+      titleEl.textContent = u.name;
+      const descEl = document.createElement('span');
+      descEl.className = 'btn-sub';
+      descEl.textContent = u.desc;
+      const statusEl = document.createElement('span');
+      statusEl.className = 'btn-sub';
+
+      left.appendChild(titleEl);
+      left.appendChild(descEl);
+      left.appendChild(statusEl);
+
+      const tag = document.createElement('span');
+      tag.className = 'btn-tag';
+
+      btn.appendChild(left);
+      btn.appendChild(tag);
+      upgList.appendChild(btn);
+
+      domRefs.upgrades[u.id] = { btn, statusEl, tag };
+    });
+
+    const gridEl = document.getElementById('sector-grid');
+    for (let i = 0; i < 36; i++) {
+      const cell = document.createElement('div');
+      cell.className = 'cell fog';
+      const mainTxt = document.createElement('span');
+      const subTxt = document.createElement('span');
+      subTxt.className = 'cell-sub';
+      cell.appendChild(mainTxt);
+      cell.appendChild(subTxt);
+      cell.addEventListener('click', () => onCellTap(i));
+      gridEl.appendChild(cell);
+      domRefs.cells.push({ el: cell, mainTxt, subTxt });
+    }
+  }
+
+  // --- ACCIONES DEL JUGADOR ---
+  function crankDynamo() {
+    let gain = 4;
+    if (state.upgrades.dynamo1) gain *= 2;
+    if (state.upgrades.dynamo2) gain *= 1.5;
+    gain = Math.round(gain * (1 + state.cores * 0.15));
+
+    state.maxEnergy = getMaxEnergy();
+    state.energy = Math.min(state.maxEnergy, state.energy + gain);
+    crankCount++;
+
+    if (state.upgrades.dynamo2 && crankCount % 5 === 0) {
+      state.scrap += 1;
+      log(`Manivela accionada (+${gain} Wh, +1 Chatarra residual).`);
+    } else {
+      log(`Pulso manual generado (+${gain} Wh).`);
+    }
+    playTone(250 + (crankCount % 5) * 30, 0.06, 'sine');
+    updateNumbers();
+  }
+
+  function buyGenerator(id) {
+    const gen = GENERATORS_DEF.find(g => g.id === id);
+    if (!gen) return;
+    const cost = getGenCost(gen);
+    if (!canAfford(cost)) return;
+    payCost(cost);
+    state.generators[id] = (state.generators[id] || 0) + 1;
+    state.maxEnergy = getMaxEnergy();
+    playTone(440, 0.09, 'triangle');
+    log(`Instalado: ${gen.name} (Nivel ${state.generators[id]}).`);
+    saveState();
+    updateUI();
+  }
+
+  function buyUpgrade(id) {
+    const upg = UPGRADES_DEF.find(u => u.id === id);
+    if (!upg || state.upgrades[id]) return;
+    if (upg.req && !state.upgrades[upg.req]) return;
+    if (!canAfford(upg.cost)) return;
+    payCost(upg.cost);
+    state.upgrades[id] = true;
+    if (state.tactical) {
+      const stats = getDroneStats();
+      state.tactical.maxHp = stats.maxHp;
+      state.tactical.hp = Math.min(stats.maxHp, state.tactical.hp + 30);
+    }
+    playTone(620, 0.14, 'triangle');
+    log(`Tecnología investigada: ${upg.name}.`);
+    saveState();
+    updateUI();
+  }
+
+  // --- EXPLORACIÓN TÁCTICA 6x6 ---
+  function initSectorGrid() {
+    const size = 6;
+    const stats = getDroneStats();
+    const cells = [];
+    for (let i = 0; i < size * size; i++) {
+      cells.push({ type: 'empty', revealed: false, hp: 0, maxHp: 0 });
+    }
+
+    cells[0].revealed = true;
+    const exitIdx = size * size - 1;
+    cells[exitIdx].type = 'exit';
+
+    const enemyCount = Math.min(10, 3 + Math.floor(state.sector * 1.2));
+    let placed = 0;
+    while (placed < enemyCount) {
+      const idx = Math.floor(Math.random() * (size * size));
+      if (idx === 0 || idx === exitIdx || cells[idx].type !== 'empty') continue;
+      const eHp = 22 + (state.sector * 14);
+      cells[idx].type = 'enemy';
+      cells[idx].hp = eHp;
+      cells[idx].maxHp = eHp;
+      placed++;
+    }
+
+    const lootCount = 5 + Math.floor(state.sector * 0.5);
+    let lootPlaced = 0;
+    while (lootPlaced < lootCount) {
+      const idx = Math.floor(Math.random() * (size * size));
+      if (idx === 0 || idx === exitIdx || cells[idx].type !== 'empty') continue;
+      cells[idx].type = 'loot';
+      lootPlaced++;
+    }
+
+    state.tactical = {
+      size,
+      playerIdx: 0,
+      hp: stats.maxHp,
+      maxHp: stats.maxHp,
+      cells,
+      lootBuffer: { scrap: 0, data: 0 },
+      exitReached: false
+    };
+    revealAround(0);
+  }
+
+  function revealAround(idx) {
+    const s = state.tactical.size;
+    const r = Math.floor(idx / s);
+    const c = idx % s;
+    for (let dr = -1; dr <= 1; dr++) {
+      for (let dc = -1; dc <= 1; dc++) {
+        const nr = r + dr, nc = c + dc;
+        if (nr >= 0 && nr < s && nc >= 0 && nc < s) {
+          state.tactical.cells[nr * s + nc].revealed = true;
+        }
+      }
+    }
+  }
+
+  function isAdjacent(a, b, size) {
+    const r1 = Math.floor(a / size), c1 = a % size;
+    const r2 = Math.floor(b / size), c2 = b % size;
+    return Math.abs(r1 - r2) + Math.abs(c1 - c2) === 1;
+  }
+
+  function onCellTap(idx) {
+    const t = state.tactical;
+    if (!t || !isAdjacent(t.playerIdx, idx, t.size)) return;
+
+    const stats = getDroneStats();
+    if (state.energy < stats.moveCost) {
+      log('Energía insuficiente para maniobrar el dron.');
+      playTone(140, 0.12, 'sawtooth');
+      return;
+    }
+
+    const cell = t.cells[idx];
+    state.energy -= stats.moveCost;
+
+    if (cell.type === 'enemy') {
+      cell.revealed = true;
+      cell.hp -= stats.atk;
+      playTone(190, 0.08, 'square');
+      if (cell.hp <= 0) {
+        cell.type = 'empty';
+        state.enemiesDefeated++;
+        const mult = state.upgrades.auto_salvage ? 1.5 : 1;
+        const sGain = Math.round((6 + state.sector * 3) * mult);
+        const dGain = Math.round((2 + state.sector) * mult);
+        t.lootBuffer.scrap += sGain;
+        t.lootBuffer.data += dGain;
+        log(`Nodo hostil neutralizado (+${sGain} Chat, +${dGain} TB en bodega).`);
+      } else {
+        const dmg = Math.max(4, (6 + state.sector * 4) - Math.floor(state.cores * 1.5));
+        t.hp -= dmg;
+        log(`Intercambio de fuego: hostil a ${cell.hp} HP, dron -${dmg} HP.`);
+        if (t.hp <= 0) {
+          handleDroneDestroyed();
+          return;
+        }
+      }
+    } else {
+      t.playerIdx = idx;
+      revealAround(idx);
+      playTone(340, 0.05, 'sine');
+
+      if (cell.type === 'loot') {
+        cell.type = 'empty';
+        const mult = state.upgrades.auto_salvage ? 1.5 : 1;
+        const sGain = Math.round((8 + state.sector * 4) * mult);
+        const dGain = Math.round((3 + state.sector * 1.5) * mult);
+        t.lootBuffer.scrap += sGain;
+        t.lootBuffer.data += dGain;
+        playTone(540, 0.09, 'triangle');
+        log(`Contenedor asegurado (+${sGain} Chat, +${dGain} TB en bodega).`);
+      } else if (cell.type === 'exit') {
+        t.exitReached = true;
+        playTone(680, 0.15, 'triangle');
+        log('Enlace de salida alcanzado. Puedes avanzar al siguiente sector.');
+      } else if (Math.random() < 0.11) {
+        triggerRandomEvent();
+      }
+    }
+
+    saveState();
+    updateUI();
+  }
+
+  function handleDroneDestroyed() {
+    playTone(110, 0.3, 'sawtooth');
+    log('Dron destruido. Bodega no extraída perdida. Reconstruyendo unidad en base.');
+    initSectorGrid();
+    saveState();
+    updateUI();
+  }
+
+  function tacticalScan() {
+    if (state.energy < 6 || !state.tactical) return;
+    state.energy -= 6;
+    const unrevealed = [];
+    for (let i = 0; i < state.tactical.cells.length; i++) {
+      if (!state.tactical.cells[i].revealed) unrevealed.push(i);
+    }
+    if (unrevealed.length > 0) {
+      const target = unrevealed[Math.floor(Math.random() * unrevealed.length)];
+      revealAround(target);
+      playTone(760, 0.1, 'sine');
+      log('Pulso sonar ejecutado: cuadrante remoto cartografiado.');
+    }
+    updateUI();
+  }
+
+  function tacticalRepair() {
+    if (!state.tactical || state.scrap < 15 || state.tactical.hp >= state.tactical.maxHp) return;
+    state.scrap -= 15;
+    state.tactical.hp = Math.min(state.tactical.maxHp, state.tactical.hp + 30);
+    playTone(480, 0.08, 'triangle');
+    log('Integridad estructural del dron restaurada (+30 HP).');
+    updateUI();
+  }
+
+  function extractDrone() {
+    if (!state.tactical) return;
+    const { scrap, data } = state.tactical.lootBuffer;
+    state.scrap += scrap;
+    state.data += data;
+    log(`Extracción completada: +${scrap} Chatarra, +${data} TB transferidos.`);
+    playTone(580, 0.12, 'triangle');
+    initSectorGrid();
+    saveState();
+    updateUI();
+  }
+
+  function advanceSector() {
+    if (!state.tactical || !state.tactical.exitReached) return;
+    const { scrap, data } = state.tactical.lootBuffer;
+    state.scrap += scrap + state.sector * 10;
+    state.data += data + state.sector * 4;
+    state.sector++;
+    if (state.sector > state.maxSectorReached) state.maxSectorReached = state.sector;
+    log(`Sector ${state.sector} desbloqueado. Recompensa de sector consolidada.`);
+    playTone(740, 0.18, 'triangle');
+    initSectorGrid();
+    saveState();
+    updateUI();
+  }
+
+  function triggerRandomEvent() {
+    const ev = RANDOM_EVENTS[Math.floor(Math.random() * RANDOM_EVENTS.length)];
+    const modal = document.getElementById('event-modal');
+    const box = document.getElementById('modal-content');
+    box.innerHTML = '';
+
+    const head = document.createElement('div');
+    head.className = 'card-head';
+    head.style.color = 'var(--accent)';
+    head.innerHTML = `<span>${ev.title}</span><span>SEÑAL</span>`;
+
+    const desc = document.createElement('div');
+    desc.className = 'card-desc';
+    desc.textContent = ev.text;
+
+    const btnWrap = document.createElement('div');
+    btnWrap.style.cssText = 'display:flex;flex-direction:column;gap:8px;';
+
+    ev.options.forEach(opt => {
+      const b = document.createElement('button');
+      b.className = 'btn btn-primary';
+      b.type = 'button';
+      b.textContent = opt.label;
+      if (opt.req && !opt.req(state)) b.disabled = true;
+      b.addEventListener('click', () => {
+        const res = opt.fn(state);
+        log(res);
+        modal.classList.remove('open');
+        saveState();
+        updateUI();
+      });
+      btnWrap.appendChild(b);
+    });
+
+    box.appendChild(head);
+    box.appendChild(desc);
+    box.appendChild(btnWrap);
+    modal.classList.add('open');
+  }
+
+  function triggerPrestige() {
+    if (state.sector < 3) return;
+    const gain = Math.floor(Math.pow(state.sector - 2, 1.35) + Math.floor(state.data / 150));
+    if (gain < 1) return;
+
+    const keepCores = state.cores + gain;
+    const keepStats = {
+      maxSectorReached: state.maxSectorReached,
+      playSeconds: state.playSeconds,
+      enemiesDefeated: state.enemiesDefeated,
+      prestiges: state.prestiges + 1
+    };
+
+    state = Object.assign(cloneDefault(), keepStats, { cores: keepCores });
+    initSectorGrid();
+    log(`Sobrecarga ejecutada: +${gain} Núcleos Cuánticos integrados.`);
+    playTone(820, 0.25, 'triangle');
+    saveState();
+    updateUI();
+  }
+
+  function openBackup() {
+    const modal = document.getElementById('event-modal');
+    const box = document.getElementById('modal-content');
+    const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(state))));
+    box.innerHTML = '';
+
+    const head = document.createElement('div');
+    head.className = 'card-head';
+    const title = document.createElement('span');
+    title.textContent = 'RESPALDO LOCAL OFFLINE';
+    const closeBtn = document.createElement('button');
+    closeBtn.className = 'mini-btn';
+    closeBtn.type = 'button';
+    closeBtn.textContent = 'CERRAR';
+    closeBtn.addEventListener('click', () => modal.classList.remove('open'));
+    head.appendChild(title);
+    head.appendChild(closeBtn);
+
+    const desc = document.createElement('div');
+    desc.className = 'card-desc';
+    desc.textContent = 'Copia este código Base64 para respaldar tu partida o pega uno previo para restaurar.';
+
+    const txt = document.createElement('textarea');
+    txt.rows = 4;
+    txt.value = encoded;
+
+    const impBtn = document.createElement('button');
+    impBtn.className = 'btn btn-primary';
+    impBtn.type = 'button';
+    impBtn.textContent = 'RESTAURAR DESDE TEXTO';
+    impBtn.addEventListener('click', () => {
+      try {
+        const raw = txt.value.trim();
+        const decoded = decodeURIComponent(escape(atob(raw)));
+        const parsed = JSON.parse(decoded);
+        const base = cloneDefault();
+        state = Object.assign(base, parsed, {
+          generators: Object.assign(base.generators, parsed.generators || {}),
+          upgrades: Object.assign({}, parsed.upgrades || {})
+        });
+        saveState();
+        modal.classList.remove('open');
+        log('Partida restaurada correctamente.');
+        updateUI();
+      } catch (e) {
+        log('Error: código de respaldo inválido.');
+      }
+    });
+
+    box.appendChild(head);
+    box.appendChild(desc);
+    box.appendChild(txt);
+    box.appendChild(impBtn);
+    modal.classList.add('open');
+  }
+
+  function switchTab(tabName) {
+    document.querySelectorAll('.tab-view').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
+    document.getElementById('tab-' + tabName).classList.add('active');
+    document.querySelector(`.nav-btn[data-tab="${tabName}"]`).classList.add('active');
+    updateUI();
+  }
+
+  function formatTime(sec) {
+    const h = String(Math.floor(sec / 3600)).padStart(2, '0');
+    const m = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
+    const s = String(Math.floor(sec % 60)).padStart(2, '0');
+    return `${h}:${m}:${s}`;
+  }
+
+  // Actualización rápida de valores numéricos y estados disabled (1 Hz) sin reconstruir el DOM
+  function updateNumbers() {
+    state.maxEnergy = getMaxEnergy();
+    const rates = getRates();
+
+    document.getElementById('hdr-sector').textContent = state.sector;
+    document.getElementById('rate-cores').textContent = 'NV ' + (state.cores + 1);
+    document.getElementById('res-energy').textContent = Math.floor(state.energy);
+    document.getElementById('res-scrap').textContent = Math.floor(state.scrap);
+    document.getElementById('res-data').textContent = Math.floor(state.data);
+    document.getElementById('res-cores').textContent = state.cores;
+
+    const re = document.getElementById('rate-energy');
+    re.textContent = `${rates.energy >= 0 ? '+' : ''}${rates.energy.toFixed(1)}/s`;
+    re.className = 'res-rate' + (rates.energy < 0 ? ' neg' : '');
+
+    document.getElementById('rate-scrap').textContent = `+${rates.scrap.toFixed(1)}/s`;
+    document.getElementById('rate-data').textContent = `+${rates.data.toFixed(1)}/s`;
+
+    let manualGain = 4 * (state.upgrades.dynamo1 ? 2 : 1) * (state.upgrades.dynamo2 ? 1.5 : 1);
+    manualGain = Math.round(manualGain * (1 + state.cores * 0.15));
+    document.getElementById('dynamo-yield').textContent = `+${manualGain} Wh`;
+    document.getElementById('cap-energy').textContent = state.maxEnergy;
+    document.getElementById('bar-energy').style.width = `${Math.min(100, (state.energy / state.maxEnergy) * 100)}%`;
+
+    for (let i = 0; i < GENERATORS_DEF.length; i++) {
+      const g = GENERATORS_DEF[i];
+      const ref = domRefs.generators[g.id];
+      const count = state.generators[g.id] || 0;
+      const cost = getGenCost(g);
+      ref.titleEl.textContent = `${g.name} [${count}]`;
+      ref.costEl.textContent = `Coste: ${formatCost(cost)}`;
+      ref.btn.disabled = !canAfford(cost);
+    }
+
+    for (let i = 0; i < UPGRADES_DEF.length; i++) {
+      const u = UPGRADES_DEF[i];
+      const ref = domRefs.upgrades[u.id];
+      const unlocked = !u.req || !!state.upgrades[u.req];
+      ref.btn.style.display = unlocked ? 'flex' : 'none';
+      if (!unlocked) continue;
+      const owned = !!state.upgrades[u.id];
+      ref.btn.disabled = owned || !canAfford(u.cost);
+      ref.statusEl.style.color = owned ? 'var(--ok)' : 'var(--accent)';
+      ref.statusEl.textContent = owned ? 'INVESTIGADO' : 'Coste: ' + formatCost(u.cost);
+      ref.tag.textContent = owned ? 'OK' : 'I+D';
+    }
+
+    if (state.tactical) {
+      document.getElementById('btn-scan').disabled = state.energy < 6;
+      document.getElementById('btn-repair').disabled = state.scrap < 15 || state.tactical.hp >= state.tactical.maxHp;
+      document.getElementById('btn-next-sector').disabled = !state.tactical.exitReached;
+    }
+
+    document.getElementById('stat-time').textContent = formatTime(state.playSeconds);
+    const pGain = state.sector >= 3 ? Math.floor(Math.pow(state.sector - 2, 1.35) + Math.floor(state.data / 150)) : 0;
+    document.getElementById('prestige-gain').textContent = pGain;
+    document.getElementById('btn-prestige').disabled = pGain < 1;
+    document.getElementById('prestige-sub').textContent = state.sector >= 3
+      ? `Otorgará +${pGain} Núcleos Cuánticos permanentes`
+      : 'Requiere alcanzar Sector 3';
+  }
+
+  // Actualización completa incluyendo estado visual de celdas tácticas y estadísticas
+  function updateUI() {
+    updateNumbers();
+
+    if (!state.tactical) initSectorGrid();
+    const t = state.tactical;
+    const stats = getDroneStats();
+    document.getElementById('move-cost-lbl').textContent = stats.moveCost;
+    document.getElementById('tact-hp').textContent = `${t.hp}/${t.maxHp}`;
+    document.getElementById('tact-loot').textContent = `${t.lootBuffer.scrap}c / ${t.lootBuffer.data}d`;
+
+    let enemiesLeft = 0;
+    for (let i = 0; i < t.cells.length; i++) {
+      const cell = t.cells[i];
+      const ref = domRefs.cells[i];
+      if (cell.type === 'enemy') enemiesLeft++;
+
+      const isPlayer = i === t.playerIdx;
+      const adj = isAdjacent(t.playerIdx, i, t.size);
+      let cls = 'cell ' + (cell.revealed ? 'revealed' : 'fog');
+      if (adj) cls += ' adj';
+      if (isPlayer) cls += ' player';
+      else if (cell.revealed && cell.type !== 'empty') cls += ' ' + cell.type;
+
+      ref.el.className = cls;
+
+      if (isPlayer) {
+        ref.mainTxt.textContent = 'U';
+        ref.subTxt.textContent = `${t.lootBuffer.scrap}c`;
+      } else if (!cell.revealed) {
+        ref.mainTxt.textContent = '·';
+        ref.subTxt.textContent = '';
+      } else if (cell.type === 'enemy') {
+        ref.mainTxt.textContent = 'X';
+        ref.subTxt.textContent = `${cell.hp}`;
+      } else if (cell.type === 'loot') {
+        ref.mainTxt.textContent = 'C';
+        ref.subTxt.textContent = '';
+      } else if (cell.type === 'exit') {
+        ref.mainTxt.textContent = 'S';
+        ref.subTxt.textContent = '';
+      } else {
+        ref.mainTxt.textContent = '';
+        ref.subTxt.textContent = '';
+      }
+    }
+    document.getElementById('tact-enemies').textContent = enemiesLeft;
+
+    document.getElementById('stats-summary').innerHTML =
+      `Sector máximo alcanzado: <strong>${state.maxSectorReached}</strong><br>` +
+      `Nodos hostiles neutralizados: <strong>${state.enemiesDefeated}</strong><br>` +
+      `Sobrecargas de núcleo: <strong>${state.prestiges}</strong><br>` +
+      `Multiplicador global activo: <strong>x${getGlobalMultiplier().toFixed(2)}</strong>`;
+  }
+
+  // Enlazar eventos fijos
+  function bindEvents() {
+    document.getElementById('btn-sound').addEventListener('click', () => {
+      soundEnabled = !soundEnabled;
+      const btn = document.getElementById('btn-sound');
+      btn.textContent = soundEnabled ? 'AUDIO: ON' : 'AUDIO: OFF';
+      btn.classList.toggle('active', soundEnabled);
+      if (soundEnabled) playTone(520, 0.08, 'triangle');
+    });
+
+    document.getElementById('btn-backup').addEventListener('click', openBackup);
+    document.getElementById('btn-crank').addEventListener('click', crankDynamo);
+    document.getElementById('btn-scan').addEventListener('click', tacticalScan);
+    document.getElementById('btn-repair').addEventListener('click', tacticalRepair);
+    document.getElementById('btn-extract').addEventListener('click', extractDrone);
+    document.getElementById('btn-next-sector').addEventListener('click', advanceSector);
+    document.getElementById('btn-prestige').addEventListener('click', triggerPrestige);
+
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+  }
+
+  // Progreso en segundo plano (máximo 6 horas = 21600s)
+  function applyOfflineProgress() {
+    const now = Date.now();
+    const diffSec = Math.min(21600, Math.max(0, (now - state.lastTick) / 1000));
+    if (diffSec > 15) {
+      const rates = getRates();
+      state.energy = Math.max(0, Math.min(getMaxEnergy(), state.energy + rates.energy * diffSec * 0.5));
+      state.scrap += Math.max(0, rates.scrap * diffSec * 0.5);
+      state.data += Math.max(0, rates.data * diffSec * 0.5);
+      log(`Progreso en suspensión calculado (${Math.floor(diffSec)}s).`);
+    }
+    state.lastTick = now;
+  }
+
+  // Inicialización
+  buildStaticDOM();
+  bindEvents();
+  if (!state.tactical) initSectorGrid();
+  applyOfflineProgress();
+  updateUI();
+
+  // Bucle principal de 1 Hz (bajo consumo energético)
+  setInterval(() => {
+    const now = Date.now();
+    const dt = Math.min(60, (now - state.lastTick) / 1000);
+    state.lastTick = now;
+    state.playSeconds += dt;
+
+    const rates = getRates();
+    state.energy = Math.max(0, Math.min(getMaxEnergy(), state.energy + rates.energy * dt));
+    if (state.energy > 0 || rates.energy >= 0) {
+      state.scrap += rates.scrap * dt;
+      state.data += rates.data * dt;
+    }
+
+    updateNumbers();
+    if (Math.floor(state.playSeconds) % 10 === 0) saveState();
+  }, 1000);
+})();
+</script>
+</body>
+</html>
